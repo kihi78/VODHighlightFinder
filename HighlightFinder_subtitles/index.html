@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>hls.js sample</title>
+  <script src="https://cdn.jsdelivr.net/npm/hls.js@1"></script>
+  <style>
+    body {
+      font-family: sans-serif;
+      display: flex;
+      justify-content: center;
+      align-items: flex-start;
+      gap: 20px;
+      padding: 20px;
+    }
+    .video-container {
+      flex-shrink: 0;
+    }
+    .highlights-container {
+      width: 250px;
+      border: 1px solid #ccc;
+      border-radius: 8px;
+      padding: 0 16px;
+      max-height: 500px;
+      overflow-y: auto;
+    }
+    h2 {
+      font-size: 1.2em;
+    }
+    #highlights-list {
+      list-style: decimal;
+      padding-left: 20px;
+    }
+    #highlights-list li {
+      padding: 8px 4px;
+      cursor: pointer;
+      border-radius: 4px;
+      transition: background-color 0.2s;
+    }
+    #highlights-list li:hover {
+      background-color: #f0f0f0;
+    }
+  </style>
+</head>
+<body>
+  <div class="main">
+    <div class="video-container">
+      <video id="video" width="640" controls></video>
+    </div>
+    <div style="margin-top: 1rem;">
+      <button id="btn-backward10">← 10秒</button>
+      <button id="btn-forward10">10秒 →</button>
+    </div>
+  </div>
+  <div class="highlights-container">
+    <h2>盛り上がり トップ10</h2>
+    <ol id="highlights-list"></ol>
+  </div>
+
+  <script>
+    document.addEventListener('DOMContentLoaded', () => {
+      const video = document.getElementById('video');
+      const highlightsList = document.getElementById('highlights-list');
+
+      /** 10 秒戻るボタン */
+      const seekBackwardButton = document.getElementById('btn-backward10');
+      /** 10 秒進むボタン */
+      const seekForwardButton = document.getElementById('btn-forward10');
+
+      if (Hls.isSupported()) {
+        const hls = new Hls();
+        hls.loadSource('https://intern2025.cloud.play.jp/talkevent/index.m3u8');
+        hls.attachMedia(video);
+      }
+      
+      // 10 秒戻るボタンが click されたときの動作を定義
+      seekBackwardButton.addEventListener('click', () => {
+        video.currentTime = Math.max(video.currentTime - 10, 0);
+      });
+
+      // 10 秒進むボタンが click されたときの動作を定義
+      seekForwardButton.addEventListener('click', () => {
+        video.currentTime = Math.min(video.currentTime + 10, video.duration);
+      });
+      
+      fetch('highlights.json')
+        .then(response => {
+          if (!response.ok) {
+            throw new Error('highlights.jsonが見つかりません。');
+          }
+          return response.json();
+        })
+        .then(highlights => {
+          highlights.forEach(item => {
+            const listItem = document.createElement('li');
+            listItem.textContent = `${item.label} 辺り`;
+
+            listItem.addEventListener('click', () => {
+              video.currentTime = item.time;
+              video.play(); 
+            });
+            
+            highlightsList.appendChild(listItem);
+          });
+        })
+        .catch(error => {
+          highlightsList.innerHTML = '<li>情報を読み込めませんでした。</li>';
+          console.error(error);
+        });
+    });
+  </script>
+</body>
+</html>
